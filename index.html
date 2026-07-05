@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyber War & Kekuasaan - Gen Z Edition</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            black: '#050505',
+                            dark: '#0f0f11',
+                            card: '#18181b',
+                            green: '#4ade80',
+                            cyan: '#22d3ee',
+                            red: '#ef4444'
+                        }
+                    },
+                    animation: {
+                        'glitch-1': 'glitch 3s linear infinite',
+                        'glitch-2': 'glitch 2s linear infinite reverse',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        glitch: {
+                            '0%, 100%': { transform: 'translate(0)' },
+                            '33%': { transform: 'translate(-2px, 1px)' },
+                            '66%': { transform: 'translate(2px, -1px)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Tone.js for Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: #fafafa;
+            overflow: hidden; /* Prevent scrolling, handle via JS */
+            touch-action: pan-y; /* Allow vertical touch actions but we will control swipe */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cyber-grid {
+            background-image: 
+                linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-position: center center;
+        }
+
+        .slide-card {
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease-out;
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            transform: translateX(50px) scale(0.95);
+        }
+
+        .slide-card.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(0) scale(1);
+            z-index: 10;
+        }
+
+        .slide-card.prev {
+            transform: translateX(-50px) scale(0.95);
+        }
+
+        /* Glitch Text Effect */
+        .glitch-text {
+            position: relative;
+            display: inline-block;
+        }
+        .glitch-text::before, .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #050505;
+        }
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -1px 0 #ef4444;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -1px 0 #22d3ee;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 31px, 0); }
+            20% { clip: rect(81px, 9999px, 15px, 0); }
+            40% { clip: rect(41px, 9999px, 56px, 0); }
+            60% { clip: rect(98px, 9999px, 2px, 0); }
+            80% { clip: rect(16px, 9999px, 78px, 0); }
+            100% { clip: rect(62px, 9999px, 42px, 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            20% { clip: rect(23px, 9999px, 86px, 0); }
+            40% { clip: rect(12px, 9999px, 19px, 0); }
+            60% { clip: rect(76px, 9999px, 63px, 0); }
+            80% { clip: rect(34px, 9999px, 51px, 0); }
+            100% { clip: rect(89px, 9999px, 27px, 0); }
+        }
+
+        .neon-border {
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.3), inset 0 0 10px rgba(74, 222, 128, 0.1);
+            border: 1px solid #4ade80;
+        }
+        .neon-border-cyan {
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.3), inset 0 0 10px rgba(34, 211, 238, 0.1);
+            border: 1px solid #22d3ee;
+        }
+
+        /* Custom Scrollbar for inner cards */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f0f11; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+    </style>
+</head>
+<body class="cyber-grid antialiased flex justify-center items-center h-screen w-full">
+
+    <div id="start-overlay" class="fixed inset-0 z-50 bg-cyber-black flex flex-col items-center justify-center p-6 text-center backdrop-blur-sm">
+        <i class="fa-solid fa-microchip text-6xl text-cyber-green mb-6 animate-pulse"></i>
+        <h1 class="text-3xl font-mono font-bold text-white mb-2 uppercase">Init Sequence</h1>
+        <p class="text-zinc-400 mb-8 max-w-sm">Aktifkan sound system untuk experience terbaik. Modul interaktif ini memuat data rahasia kelas berat. 🎧</p>
+        <button id="start-btn" class="bg-cyber-green text-cyber-black font-bold font-mono py-4 px-8 rounded-full text-lg shadow-[0_0_20px_rgba(74,222,128,0.5)] hover:scale-105 transition-transform">
+            [ ENTER SYSTEM ]
+        </button>
+    </div>
+
+    <div id="app-container" class="relative w-full max-w-md h-full sm:h-[90vh] sm:rounded-3xl sm:border sm:border-zinc-800 bg-cyber-dark shadow-2xl flex flex-col overflow-hidden hidden">
+        
+        <!-- Header & Progress -->
+        <header class="p-4 z-20 bg-cyber-dark/80 backdrop-blur-md border-b border-zinc-800">
+            <div class="flex justify-between items-center mb-3">
+                <div class="font-mono text-xs text-cyber-cyan font-bold tracking-widest uppercase flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyber-red animate-pulse"></span>
+                    Live Data Feed
+                </div>
+                <button id="sound-toggle" class="text-zinc-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden flex gap-1">
+                <!-- Segments generated via JS -->
+            </div>
+        </header>
+
+        <main id="slider-container" class="relative flex-1 w-full overflow-hidden">
+            
+            <!-- Slide 1: Opening -->
+            <div class="slide-card active" data-index="0">
+                <div class="flex-1 flex flex-col justify-center">
+                    <span class="text-cyber-green font-mono text-sm mb-4 inline-block bg-cyber-green/10 px-3 py-1 rounded border border-cyber-green/30 w-max">
+                        <i class="fa-solid fa-terminal mr-2"></i>ROOT_ACCESS
+                    </span>
+                    <h1 class="text-4xl font-bold mb-6 leading-tight uppercase font-mono">
+                        <span class="glitch-text" data-text="CYBER">CYBER</span> 
+                        <span class="text-white">WARFARE</span>
+                    </h1>
+                    
+                    <div class="bg-cyber-card p-5 rounded-xl border border-zinc-800 mb-6">
+                        <p class="text-xl font-semibold mb-2">"Lu pikir perang itu cuma di film? 🤡"</p>
+                        <p class="text-zinc-400 text-lg">Perang zaman sekarang bukan cuma tembak-tembakan... tapi juga perang <span class="text-cyber-cyan font-bold">data, server, dan internet</span>.</p>
+                    </div>
+
+                    <div class="neon-border p-5 rounded-xl bg-cyber-green/5 animate-float">
+                        <h3 class="font-mono text-cyber-green font-bold mb-2 flex items-center gap-2"><i class="fa-solid fa-gamepad"></i> IBARAT GAME:</h3>
+                        <p class="text-lg">Yang pegang server = Yang bikin rules.<br>Lu numpang server = Lu cuma *player* yang bisa di-banned kapan aja.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2: Real Talk -->
+            <div class="slide-card" data-index="1">
+                <div class="flex-1 flex flex-col justify-center">
+                    <h2 class="text-3xl font-bold mb-6 font-mono text-cyber-cyan flex items-center gap-3">
+                        <i class="fa-solid fa-comment-dots"></i> REAL TALK 🗣️
+                    </h2>
+                    
+                    <p class="text-lg text-zinc-300 mb-4">Dulu peradaban Islam itu <strong class="text-white">GG (Good Game)</strong> parah. Kenapa?</p>
+                    
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <div class="bg-zinc-900 border border-zinc-700 p-4 rounded-xl text-center opacity-70">
+                            <i class="fa-solid fa-xmark text-cyber-red text-2xl mb-2"></i>
+                            <p class="text-sm">Senjata paling canggih di awal</p>
+                        </div>
+                        <div class="bg-zinc-900 border border-zinc-700 p-4 rounded-xl text-center opacity-70">
+                            <i class="fa-solid fa-xmark text-cyber-red text-2xl mb-2"></i>
+                            <p class="text-sm">Teknologi alien tertinggi</p>
+                        </div>
+                    </div>
+
+                    <div class="neon-border p-5 rounded-xl bg-cyber-green/5 text-center mb-6 relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 opacity-10 text-8xl"><i class="fa-solid fa-brain"></i></div>
+                        <p class="text-cyber-green font-mono mb-1 text-sm">THE REAL CARRY:</p>
+                        <p class="text-2xl font-bold text-white relative z-10">MINDSET + SISTEM HIDUP</p>
+                    </div>
+
+                    <p class="text-center text-zinc-400 bg-cyber-card p-4 rounded-lg border-l-4 border-cyber-cyan">
+                        Teknologi itu cuma "tools" (alat). Bukan sumber kekuatan utama!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Slide 3: Ekosistem -->
+            <div class="slide-card" data-index="2">
+                <div class="flex-1 flex flex-col py-4">
+                    <h2 class="text-3xl font-bold mb-2 font-mono text-white">NEGARA BUTUH APA? 🏢</h2>
+                    <p class="text-zinc-400 mb-6">Syarat mutlak biar gak gampang di-bully global.</p>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-center gap-4 bg-cyber-card p-4 rounded-xl border border-zinc-800">
+                            <div class="w-12 h-12 rounded-full bg-cyber-cyan/20 flex items-center justify-center text-cyber-cyan text-xl shrink-0"><i class="fa-solid fa-laptop-code"></i></div>
+                            <div>
+                                <h4 class="font-bold text-white">Sistem Digital Kuat</h4>
+                                <p class="text-sm text-zinc-400">Gak numpang server luar.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 bg-cyber-card p-4 rounded-xl border border-zinc-800">
+                            <div class="w-12 h-12 rounded-full bg-cyber-green/20 flex items-center justify-center text-cyber-green text-xl shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div>
+                                <h4 class="font-bold text-white">Cyber Security</h4>
+                                <p class="text-sm text-zinc-400">Tembok pertahanan data.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 bg-cyber-card p-4 rounded-xl border border-zinc-800">
+                            <div class="w-12 h-12 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-xl shrink-0"><i class="fa-solid fa-tower-broadcast"></i></div>
+                            <div>
+                                <h4 class="font-bold text-white">Kontrol Informasi</h4>
+                                <p class="text-sm text-zinc-400">Gak gampang disetir algoritma bule.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto bg-cyber-red/10 border border-cyber-red p-4 rounded-xl text-center">
+                        <i class="fa-solid fa-triangle-exclamation text-cyber-red text-2xl mb-2 animate-pulse"></i>
+                        <p class="font-bold text-cyber-red">KALO ENGGAK?</p>
+                        <p class="text-white font-mono text-lg mt-1">DATA BOCOR = NEGARA LEMAH</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4: Hybrid War & Reality -->
+            <div class="slide-card" data-index="3">
+                <div class="flex-1 flex flex-col justify-center">
+                    <h2 class="text-4xl font-bold mb-6 font-mono text-cyber-green uppercase leading-none">
+                        Perang<br>Udah<br><span class="text-white">Upgrade</span> ⚔️
+                    </h2>
+                    
+                    <div class="relative bg-cyber-card rounded-xl p-5 border border-zinc-800 mb-6 overflow-hidden">
+                        <div class="absolute right-0 top-0 w-32 h-32 bg-cyber-cyan/10 rounded-full blur-2xl"></div>
+                        <p class="font-mono text-cyber-cyan mb-3 border-b border-zinc-800 pb-2">STATUS: HYBRID WAR</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-center gap-3"><i class="fa-solid fa-fighter-jet text-zinc-500"></i> <span class="text-zinc-400">Dulu:</span> Rudal + Tank</li>
+                            <li class="flex items-center gap-3 font-bold text-white"><i class="fa-solid fa-robot text-cyber-green"></i> <span>Sekarang:</span> Drone + Hacker</li>
+                        </ul>
+                    </div>
+
+                    <div class="neon-border-cyan p-5 rounded-xl bg-cyber-cyan/5">
+                        <h3 class="font-bold text-white mb-2 flex items-center gap-2"><i class="fa-solid fa-earth-americas text-cyber-cyan"></i> CONTOH REAL (2026)</h3>
+                        <p class="text-sm text-zinc-400 mb-3">Konflik Iran - Israel - Amerika. Bukan cuma fisik, tapi sistem vital (Listrik, Bank, Internet) di-hack sampai lumpuh total.</p>
+                        <div class="bg-black/50 p-2 rounded font-mono text-xs text-cyber-red">
+                            > HACK = BISA LUMPUHIN 1 NEGARA
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 5: 2 Dunia -->
+            <div class="slide-card" data-index="4">
+                <div class="flex-1 flex flex-col justify-center items-center text-center">
+                    <i class="fa-solid fa-globe text-6xl text-zinc-700 mb-6 relative">
+                        <i class="fa-solid fa-wifi absolute -right-2 top-0 text-3xl text-cyber-cyan animate-pulse"></i>
+                    </i>
+                    
+                    <h2 class="text-3xl font-bold mb-4 font-mono text-white">ADA 2 DUNIA SEKARANG 🌐</h2>
+                    <p class="text-zinc-400 mb-8 max-w-[280px]">Dua-duanya adalah medan perang yang harus dimenangkan.</p>
+                    
+                    <div class="w-full flex flex-col gap-4">
+                        <div class="bg-gradient-to-r from-zinc-800 to-zinc-900 p-5 rounded-xl border border-zinc-700 flex justify-between items-center shadow-lg transform transition hover:scale-105">
+                            <span class="font-bold text-xl">Dunia Nyata</span>
+                            <i class="fa-solid fa-city text-zinc-500 text-2xl"></i>
+                        </div>
+                        
+                        <div class="text-cyber-green text-xl font-bold">
+                            <i class="fa-solid fa-plus"></i>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-cyber-cyan/20 to-cyber-green/20 p-5 rounded-xl neon-border flex justify-between items-center shadow-[0_0_20px_rgba(34,211,238,0.2)] transform transition hover:scale-105">
+                            <span class="font-bold text-xl text-white">Dunia Digital</span>
+                            <i class="fa-solid fa-network-wired text-cyber-cyan text-2xl"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 bg-cyber-card p-3 rounded-lg border-l-2 border-cyber-green text-left w-full">
+                        <p class="text-sm"><strong class="text-cyber-green">Fakta:</strong> Data sekarang harganya lebih mahal dari minyak bumi. 🛢️➡️💾</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 6: Solusi Sistem Islam -->
+            <div class="slide-card" data-index="5">
+                <div class="flex-1 flex flex-col py-2">
+                    <span class="text-cyber-cyan font-mono text-sm mb-2"><i class="fa-solid fa-scroll mr-2"></i>THE BLUEPRINT</span>
+                    <h2 class="text-3xl font-bold mb-6 text-white leading-tight">SOLUSI VERSI<br><span class="text-cyber-green">SISTEM ISLAM</span> 📜</h2>
+                    
+                    <div class="space-y-4">
+                        <div class="relative pl-6 border-l-2 border-zinc-700 pb-2">
+                            <div class="absolute w-3 h-3 bg-cyber-green rounded-full -left-[7px] top-1"></div>
+                            <h4 class="font-bold text-white mb-1">Teknologi Dikontrol</h4>
+                            <p class="text-sm text-zinc-400">Bukan dilepas bebas dikuasai korporat kapitalis sembarangan.</p>
+                        </div>
+                        <div class="relative pl-6 border-l-2 border-zinc-700 pb-2">
+                            <div class="absolute w-3 h-3 bg-cyber-cyan rounded-full -left-[7px] top-1"></div>
+                            <h4 class="font-bold text-white mb-1">Data = Super Rahasia</h4>
+                            <p class="text-sm text-zinc-400">Haram hukumnya biarin data warga bocor ke asing.</p>
+                        </div>
+                        <div class="relative pl-6 border-l-2 border-zinc-700 pb-2">
+                            <div class="absolute w-3 h-3 bg-indigo-400 rounded-full -left-[7px] top-1"></div>
+                            <h4 class="font-bold text-white mb-1">Internet Diawasi</h4>
+                            <p class="text-sm text-zinc-400">Biar gak jadi tempat sampah propaganda yang ngerusak mental.</p>
+                        </div>
+                        <div class="relative pl-6 border-l-2 border-transparent">
+                            <div class="absolute w-3 h-3 bg-cyber-red rounded-full -left-[7px] top-1 shadow-[0_0_10px_#ef4444]"></div>
+                            <h4 class="font-bold text-white mb-1">Cyber Army</h4>
+                            <p class="text-sm text-zinc-400">Punya pasukan elit khusus ngamanin ruang digital negara.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 7: Hard Truth & Closing -->
+            <div class="slide-card" data-index="6">
+                <div class="flex-1 flex flex-col justify-center items-center text-center py-4">
+                    <div class="inline-block p-4 rounded-full bg-cyber-red/10 border border-cyber-red mb-6">
+                        <i class="fa-solid fa-skull-crossbones text-4xl text-cyber-red"></i>
+                    </div>
+                    
+                    <h2 class="text-2xl font-mono text-white mb-4">THE HARD TRUTH ⚠️</h2>
+                    
+                    <div class="bg-cyber-card p-6 rounded-2xl border border-zinc-800 w-full mb-8 relative">
+                        <i class="fa-solid fa-quote-left absolute -top-3 -left-2 text-3xl text-zinc-700"></i>
+                        <p class="text-xl font-bold text-white leading-relaxed">
+                            Yang nguasai teknologi = <span class="text-cyber-green">nguasai dunia.</span>
+                        </p>
+                        <p class="text-zinc-400 mt-4 text-sm">Bukan cuma siapa yang paling banyak tentaranya, tapi siapa yang paling <strong class="text-cyber-cyan">kuat datanya.</strong></p>
+                    </div>
+
+                    <div class="w-full h-px bg-zinc-800 mb-8 relative">
+                        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-cyber-dark px-4 text-zinc-500 font-mono text-sm">CONCLUSION</div>
+                    </div>
+
+                    <p class="text-lg leading-relaxed">
+                        Kalau teknologi dipakai dengan sistem yang benar ➡️ <strong class="text-cyber-green">Jadi Rahmat ✨</strong><br><br>
+                        Kalau enggak ➡️ <strong class="text-cyber-red">Jadi alat penjajahan modern ⛓️</strong>
+                    </p>
+                </div>
+            </div>
+
+            <div class="slide-card" id="quiz-slide" data-index="7">
+                <div class="flex-1 flex flex-col py-2" id="quiz-container">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold font-mono text-cyber-cyan">QUICK QUIZ 🎮</h2>
+                        <span class="bg-cyber-card px-3 py-1 rounded-full text-xs border border-zinc-700 font-mono" id="quiz-progress">1/3</span>
+                    </div>
+
+                    <!-- Question 1 -->
+                    <div class="quiz-question active-q" id="q1">
+                        <p class="text-lg text-white mb-6 font-semibold">Berdasarkan materi tadi, apa senjata paling OP (Overpowered) buat ngelumpuhin negara di 2026?</p>
+                        <div class="space-y-3">
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">A. Senjata Nuklir</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="true">B. Serangan Cyber / Hack</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">C. Pasukan Kavaleri</button>
+                        </div>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="quiz-question hidden" id="q2">
+                        <p class="text-lg text-white mb-6 font-semibold">Real Talk: Dulu peradaban Islam itu kuat banget (GG) gara-gara apa?</p>
+                        <div class="space-y-3">
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">A. Senjata mereka alien tech</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="true">B. Mindset & Sistem Hidup (Islam)</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">C. Paling kaya sedunia</button>
+                        </div>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="quiz-question hidden" id="q3">
+                        <p class="text-lg text-white mb-6 font-semibold">Ibarat game, yang punya server itu yang ngatur rules. Kalau negara gak mandiri digital, akibatnya?</p>
+                        <div class="space-y-3">
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">A. Gak bisa main e-sport</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="true">B. Dijajah digital & Data bocor</button>
+                            <button class="quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium" data-correct="false">C. Kuota internet mahal</button>
+                        </div>
+                    </div>
+
+                    <!-- Quiz Result -->
+                    <div class="quiz-result hidden flex-1 flex-col justify-center items-center text-center mt-10" id="quiz-result">
+                        <div id="result-icon" class="text-7xl mb-6"></div>
+                        <h2 id="result-title" class="text-3xl font-bold font-mono text-white mb-2"></h2>
+                        <p id="result-desc" class="text-zinc-400 mb-8"></p>
+                        <button id="restart-btn" class="bg-cyber-cyan text-cyber-black font-bold font-mono py-3 px-6 rounded-lg w-full hover:bg-white transition-colors">
+                            <i class="fa-solid fa-rotate-right mr-2"></i>REBOOT SYSTEM
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="p-4 bg-cyber-dark/80 backdrop-blur-md border-t border-zinc-800 z-20 flex justify-between items-center">
+            <button id="prev-btn" class="w-12 h-12 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center opacity-50 cursor-not-allowed transition-all hover:bg-zinc-700 hover:text-white" disabled>
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            
+            <div class="font-mono text-sm text-zinc-500">
+                <span id="current-page">1</span> / <span id="total-pages">8</span>
+            </div>
+
+            <button id="next-btn" class="w-12 h-12 rounded-full bg-cyber-green text-cyber-black font-bold flex items-center justify-center shadow-[0_0_10px_rgba(74,222,128,0.3)] transition-all hover:scale-110">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </footer>
+        
+        <!-- Custom Message Box (Replaces Alert) -->
+        <div id="message-box" class="absolute top-20 left-1/2 -translate-x-1/2 bg-zinc-900 border border-cyber-cyan text-white px-4 py-2 rounded-lg shadow-xl font-mono text-sm z-50 transform -translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+            Notification
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const overlay = document.getElementById('start-overlay');
+        const startBtn = document.getElementById('start-btn');
+        const appContainer = document.getElementById('app-container');
+        const slides = document.querySelectorAll('.slide-card');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const currentPageEl = document.getElementById('current-page');
+        const totalPagesEl = document.getElementById('total-pages');
+        const soundToggle = document.getElementById('sound-toggle');
+        const progressBar = document.querySelector('header .w-full.bg-zinc-800');
+        const msgBox = document.getElementById('message-box');
+
+        // State Variables
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+        let soundEnabled = true;
+        
+        // Tone.js Synths (initialized after user gesture)
+        let clickSynth, slideSynth, correctSynth, wrongSynth;
+
+        totalPagesEl.textContent = totalSlides;
+
+        // Init Progress Bar Segments
+        for(let i = 0; i < totalSlides; i++) {
+            const seg = document.createElement('div');
+            seg.className = `h-full flex-1 rounded-full transition-colors duration-300 ${i === 0 ? 'bg-cyber-cyan' : 'bg-zinc-700'}`;
+            progressBar.appendChild(seg);
+        }
+
+        async function initAudio() {
+            await Tone.start();
+            
+            // Simple click for buttons
+            clickSynth = new Tone.Synth({
+                oscillator: { type: "square" },
+                envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+            }).toDestination();
+            clickSynth.volume.value = -15;
+
+            // Swoosh for sliding
+            slideSynth = new Tone.MembraneSynth({
+                pitchDecay: 0.05,
+                octaves: 2,
+                oscillator: { type: "sine" },
+                envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 }
+            }).toDestination();
+            slideSynth.volume.value = -15;
+
+            // Quiz correct (Arpeggio)
+            correctSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+            correctSynth.volume.value = -10;
+
+            // Quiz wrong (Buzzer)
+            wrongSynth = new Tone.Synth({
+                oscillator: { type: "sawtooth" },
+                envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 0.5 }
+            }).toDestination();
+            wrongSynth.volume.value = -10;
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !clickSynth) return;
+            const now = Tone.now();
+            switch(type) {
+                case 'click':
+                    clickSynth.triggerAttackRelease("C5", "32n");
+                    break;
+                case 'slide':
+                    slideSynth.triggerAttackRelease("C2", "8n");
+                    break;
+                case 'correct':
+                    correctSynth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n");
+                    break;
+                case 'wrong':
+                    wrongSynth.triggerAttackRelease("C2", "4n");
+                    break;
+            }
+        }
+
+        function updateUI() {
+            // Update Slides
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+
+            // Update Progress Bar
+            const segments = progressBar.children;
+            for(let i = 0; i < segments.length; i++) {
+                if (i <= currentSlide) {
+                    segments[i].classList.replace('bg-zinc-700', 'bg-cyber-cyan');
+                } else {
+                    segments[i].classList.replace('bg-cyber-cyan', 'bg-zinc-700');
+                }
+            }
+
+            // Update Buttons & Text
+            currentPageEl.textContent = currentSlide + 1;
+            
+            if (currentSlide === 0) {
+                prevBtn.disabled = true;
+                prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                prevBtn.disabled = false;
+                prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            if (currentSlide === totalSlides - 1) {
+                nextBtn.style.display = 'none'; // Hide next on last slide (quiz handles finish)
+            } else {
+                nextBtn.style.display = 'flex';
+                nextBtn.disabled = false;
+            }
+        }
+
+        function goToNext() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                playSound('slide');
+                updateUI();
+            }
+        }
+
+        function goToPrev() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                playSound('slide');
+                updateUI();
+            }
+        }
+
+        // Setup Event Listeners
+        startBtn.addEventListener('click', async () => {
+            await initAudio();
+            playSound('correct');
+            overlay.classList.add('opacity-0');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                appContainer.classList.remove('hidden');
+            }, 300);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            playSound('click');
+            goToNext();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            playSound('click');
+            goToPrev();
+        });
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark text-cyber-red"></i>';
+        });
+
+        function showMessage(text) {
+            msgBox.textContent = text;
+            msgBox.classList.remove('-translate-y-20', 'opacity-0');
+            msgBox.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                msgBox.classList.remove('translate-y-0', 'opacity-100');
+                msgBox.classList.add('-translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        let currentQuestion = 1;
+        let score = 0;
+        const totalQuestions = 3;
+        const quizBtns = document.querySelectorAll('.quiz-btn');
+
+        quizBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Prevent multiple clicks
+                if(this.parentElement.hasAttribute('data-answered')) return;
+                this.parentElement.setAttribute('data-answered', 'true');
+
+                const isCorrect = this.getAttribute('data-correct') === 'true';
+                
+                // Styling feedback
+                if (isCorrect) {
+                    this.classList.add('bg-cyber-green/20', 'border-cyber-green', 'text-cyber-green');
+                    playSound('correct');
+                    score++;
+                    showMessage('✅ GG! Jawaban Benar!');
+                } else {
+                    this.classList.add('bg-cyber-red/20', 'border-cyber-red', 'text-cyber-red');
+                    // Find and highlight correct answer
+                    const siblings = this.parentElement.querySelectorAll('.quiz-btn');
+                    siblings.forEach(sib => {
+                        if(sib.getAttribute('data-correct') === 'true') {
+                            sib.classList.add('border-cyber-green', 'text-cyber-green');
+                        }
+                    });
+                    playSound('wrong');
+                    showMessage('❌ Nope, kurang tepat bro.');
+                }
+
+                // Proceed to next or result
+                setTimeout(() => {
+                    document.getElementById(`q${currentQuestion}`).classList.add('hidden');
+                    currentQuestion++;
+                    
+                    if (currentQuestion <= totalQuestions) {
+                        document.getElementById(`q${currentQuestion}`).classList.remove('hidden');
+                        document.getElementById('quiz-progress').textContent = `${currentQuestion}/${totalQuestions}`;
+                    } else {
+                        showQuizResult();
+                    }
+                }, 1500);
+            });
+        });
+
+        function showQuizResult() {
+            const resultBox = document.getElementById('quiz-result');
+            const resultIcon = document.getElementById('result-icon');
+            const resultTitle = document.getElementById('result-title');
+            const resultDesc = document.getElementById('result-desc');
+            
+            document.getElementById('quiz-progress').style.display = 'none';
+            resultBox.classList.remove('hidden');
+            resultBox.classList.add('flex');
+
+            if (score === 3) {
+                resultIcon.innerHTML = '🔥';
+                resultTitle.textContent = "SUPER GG!";
+                resultDesc.textContent = "Lu udah paham betul cara main geopolitik 2026. Data aman di tangan lu!";
+                resultTitle.classList.add('text-cyber-green');
+                playSound('correct');
+            } else if (score === 2) {
+                resultIcon.innerHTML = '👍';
+                resultTitle.textContent = "NOT BAD BRO";
+                resultDesc.textContent = "Lumayan, tapi masih ada celah buat hacker masuk. Tingkatin lagi defense-nya!";
+                resultTitle.classList.add('text-cyber-cyan');
+            } else {
+                resultIcon.innerHTML = '💀';
+                resultTitle.textContent = "SYSTEM HACKED";
+                resultDesc.textContent = "Waduh, negara lu udah kena ransomware duluan. Coba baca ulang materinya!";
+                resultTitle.classList.add('text-cyber-red');
+                playSound('wrong');
+            }
+        }
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            playSound('click');
+            // Reset Quiz
+            currentQuestion = 1;
+            score = 0;
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('flex');
+            document.getElementById('quiz-progress').style.display = 'block';
+            document.getElementById('quiz-progress').textContent = `1/3`;
+            
+            // Reset Buttons
+            quizBtns.forEach(btn => {
+                btn.className = 'quiz-btn w-full text-left bg-cyber-card p-4 rounded-xl border border-zinc-800 hover:border-cyber-cyan hover:bg-zinc-800 transition-all font-medium';
+                btn.parentElement.removeAttribute('data-answered');
+            });
+
+            // Show Q1
+            document.querySelectorAll('.quiz-question').forEach(q => q.classList.add('hidden'));
+            document.getElementById('q1').classList.remove('hidden');
+
+            // Go to start slide
+            currentSlide = 0;
+            updateUI();
+        });
+
+        // Swipe Support for mobile
+        let touchstartX = 0;
+        let touchendX = 0;
+        const sliderContainer = document.getElementById('slider-container');
+        
+        sliderContainer.addEventListener('touchstart', e => {
+            touchstartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        sliderContainer.addEventListener('touchend', e => {
+            touchendX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, {passive: true});
+
+        function handleSwipe() {
+            const threshold = 50; // min distance to trigger swipe
+            if (touchendX < touchstartX - threshold) {
+                goToNext(); // swipe left
+            }
+            if (touchendX > touchstartX + threshold) {
+                goToPrev(); // swipe right
+            }
+        }
+
+    </script>
+</body>
+</html>
